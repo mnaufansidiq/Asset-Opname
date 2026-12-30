@@ -115,6 +115,7 @@ tr.gh td{color:var(--pr)}
 .fc button.on{background:var(--pr);border-color:var(--pr);color:var(--prt)}
 @media (max-width:600px){#nav{gap:4px;padding:4px}#nav button{font-size:12px;padding:6px 2px;min-width:0}}
 #cq{width:100%;margin:10px 0 6px}
+#dash .card{scroll-margin-top:70px}button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -279,7 +280,7 @@ $('rlist').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;cur=+b.
 
 /* ---------- dashboard ---------- */
 const ST=['ok','rusak','hilang','belum'],STL={...LBL,belum:'Belum dicek'};
-let dFil='temuan';
+let dFil='temuan',dPage=0,dPrev='';
 const seg=c=>ST.map(k=>`<i class="i-${k}" style="width:${c.n?c[k]/c.n*100:0}%" title="${esc(STL[k])}: ${c[k]}"></i>`).join('');
 function renderDash(){
   const R=statsRuang().map((c,si)=>({...c,si}));
@@ -294,8 +295,10 @@ function renderDash(){
     const bad=x==='rusak'||x==='hilang';
     if(dFil==='temuan'?bad:dFil==='nocat'?bad&&!(nt[K(si,i)]||'').trim():x===dFil)L.push({si,x,ruang:s.name,kode:cv(s,r,'kode'),nama:cv(s,r,'nama'),cat:nt[K(si,i)]||''});}));
   $('dListT').textContent=(dFil==='temuan'?'Temuan (rusak & tidak ditemukan)':dFil==='nocat'?'Temuan tanpa catatan':STL[dFil])+': '+L.length;
-  $('dList').innerHTML=L.slice(0,100).map(a=>`<button class="li" data-r="${a.si}" data-q="${esc(a.kode&&a.kode!=='-'?a.kode:a.nama)}"><span class="dot i-${a.x}"></span><b>${esc(a.nama)}</b> ${esc(a.kode)}<small>${esc(a.ruang)}. ${a.cat?esc(a.cat):a.x==='rusak'||a.x==='hilang'?'Belum ada catatan':''}</small></button>`).join('')
-    +(L.length>100?`<p class="mu">Menampilkan 100 dari ${L.length} aset.</p>`:'')||'<p class="mu">Tidak ada aset di daftar ini.</p>';
+  if(dPrev!==dFil){dPage=0;dPrev=dFil;}
+  const PP=15,pages=Math.max(1,Math.ceil(L.length/PP));dPage=Math.min(Math.max(dPage,0),pages-1);
+  $('dList').innerHTML=L.slice(dPage*PP,(dPage+1)*PP).map(a=>`<button class="li" data-r="${a.si}" data-q="${esc(a.kode&&a.kode!=='-'?a.kode:a.nama)}"><span class="dot i-${a.x}"></span><b>${esc(a.nama)}</b> ${esc(a.kode)}<small>${esc(a.ruang)}. ${a.cat?esc(a.cat):a.x==='rusak'||a.x==='hilang'?'Belum ada catatan':''}</small></button>`).join('')
+    +(pages>1?`<div class="row sb" style="margin-top:10px"><button data-pg="-1" ${dPage?'':'disabled'}>&larr; Sebelumnya</button><span class="mu">Halaman ${dPage+1} dari ${pages}</span><button data-pg="1" ${dPage<pages-1?'':'disabled'}>Berikutnya &rarr;</button></div>`:'')||'<p class="mu">Tidak ada aset di daftar ini.</p>';
   const pct=v=>d?(v/d*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'0%';
   $('dRate').textContent=pct(t.rusak+t.hilang);
   $('dRateT').textContent=d?`${t.rusak+t.hilang} temuan dari ${d} aset yang sudah dicek. Rusak ${pct(t.rusak)}, tidak ditemukan ${pct(t.hilang)}.`:'Belum ada aset yang dicek.';
@@ -309,7 +312,8 @@ const openRoom=e=>{const b=e.target.closest('[data-r]');if(!b)return;cur=+b.data
 $('dashBtn').onclick=()=>{show('dash');renderDash();};
 $('dashBack').onclick=goRooms;
 $('dTop').onclick=openRoom;$('dNoCat').onclick=()=>{dFil='nocat';renderDash();$('dList').parentNode.scrollIntoView({behavior:'smooth'});};
-$('dList').onclick=openRoom;$('dRooms').onclick=openRoom;
+$('dList').onclick=e=>{const b=e.target.closest('[data-pg]');if(!b)return openRoom(e);
+  dPage+=+b.dataset.pg;renderDash();$('dList').parentNode.scrollIntoView();};$('dRooms').onclick=openRoom;
 $('dKpi').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;dFil=dFil===b.dataset.f?'temuan':b.dataset.f;renderDash();};
 
 /* ---------- tabel per ruang ---------- */
