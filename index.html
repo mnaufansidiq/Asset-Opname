@@ -88,6 +88,24 @@ tr.gh td{color:var(--pr)}
 @media (max-width:600px){.wrap{padding:10px}.card{padding:13px}.rooms{grid-template-columns:1fr 1fr;gap:8px}.wrap>h1{font-size:19px}}
 @media (max-width:380px){.rooms{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:700px){
+#tbl .tw{border:0;background:none;overflow:visible}
+#tbl table,#tbl tbody,#tbl tr,#tbl td{display:block;min-width:0;width:100%}
+#tbl thead,#tbl tr:has(th){display:none}
+#tbl tr:not(.gh){background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+#tbl tr:not(.gh) td{border:0;padding:3px 0;box-shadow:none!important}
+#tbl tr.s-ok{border-left:5px solid var(--ok)}#tbl tr.s-rusak{border-left:5px solid var(--wn)}#tbl tr.s-hilang{border-left:5px solid var(--er)}
+#tbl tr:not(.gh) td:nth-child(1){display:none}
+#tbl tr:not(.gh) td:nth-child(2)::before{content:'No. Asset: ';color:var(--mu)}
+#tbl tr:not(.gh) td:nth-child(3){font-size:16px}
+#tbl tr:not(.gh) td:nth-child(4)::before{content:'Jumlah: ';color:var(--mu)}
+#tbl tr:not(.gh) td:nth-child(5)::before{content:'Tgl perolehan: ';color:var(--mu)}
+#tbl .acts{margin:6px 0}#tbl .acts button{flex:1;min-height:44px;white-space:normal}
+}
+.pv{margin-top:12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#111;padding:16px;max-height:70vh;overflow:auto;font:13px/1.5 "Times New Roman",serif}
+.pv h3{text-align:center;margin:0 0 12px}.pv h4{margin:14px 0 6px}.pv table{min-width:0;font-size:12px}
+.pv th,.pv td{border:1px solid #777;padding:3px 5px;background:none;color:#111}
+.pv .x{overflow-x:auto}.pv img{max-width:100%;display:block;margin:8px auto 2px}
 </style>
 </head>
 <body>
@@ -119,7 +137,8 @@ tr.gh td{color:var(--pr)}
   </div>
   <details class="card" id="rep"><summary>📄 Export Word &amp; Kesimpulan AI</summary>
   <div class="grid2">
-    <div><label>Tanggal Opname</label><input type="date" id="rTgl1" style="width:100%"></div>
+    <div><label for="rTgl1">Tanggal opname: dari</label><input type="date" id="rTgl1" style="width:100%"></div>
+    <div><label for="rTgl2">Sampai dengan</label><input type="date" id="rTgl2" style="width:100%"></div>
   </div>
   <div style="margin:4px 0 12px"><label>Keterangan tambahan keseluruhan (opsional, bisa pakai poin / nomor urut; tidak dicetak sendiri di Word, hanya diuraikan AI ke dalam kesimpulan)</label>
     <div class="rtb"><button type="button" data-cmd="insertUnorderedList" title="Daftar poin">• Poin</button><button type="button" data-cmd="insertOrderedList" title="Daftar bernomor">1. Nomor</button><button type="button" data-cmd="indent" title="Geser ke dalam (Tab)">→ Menjorok</button><button type="button" data-cmd="outdent" title="Geser ke luar (Shift+Tab)">← Keluar</button><button type="button" id="noteSave" class="p" style="margin-left:auto" title="Simpan keterangan">💾 Simpan</button></div>
@@ -137,7 +156,8 @@ tr.gh td{color:var(--pr)}
     <div class="fotos" id="fotoList"></div></div>
   <div style="margin:0 0 10px"><label>Lampiran rincian aset per ruang</label>
     <select id="lampMode"><option value="all" selected>Semua aset (lengkap per ruang)</option><option value="temuan">Hanya temuan (rusak / tidak ditemukan)</option><option value="none">Tanpa lampiran rincian</option></select></div>
-  <button id="docBtn" class="p">📄 Unduh Laporan Word (.docx)</button>
+  <button id="pvBtn">👁 Preview Laporan</button> <button id="docBtn" class="p">📄 Unduh Laporan Word (.docx)</button>
+  <div id="pv" class="pv hide"></div>
 </details>
 <div class="tools"><input type="text" id="rq" placeholder="Cari ruang…"></div>
   <div class="rooms" id="rlist"></div>
@@ -311,7 +331,7 @@ $('savebtn').onclick=()=>{const b=$('savebtn');save();sessSave();
 /* ---------- reset data (2x klik) ---------- */
 const RESET_LBL='🗑 Reset & Upload Baru';
 function resetReport(){
-  LS.del(RK);$('rKes').value='';$('rNote').innerHTML='';
+  LS.del(RK);$('rKes').value='';$('rTgl2').value='';$('rNote').innerHTML='';
   $('rTgl1').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   $('rLvl').value='standar';$('aiInfo').textContent='';
   $('noteInfo').textContent='Tersimpan otomatis saat Anda mengetik.';
@@ -356,8 +376,8 @@ $('exp1').onclick=goReport;$('exp2').onclick=goReport;
 const WORKER_URL='https://so-proxy.mnaufansidiq.workers.dev/';
 const RK='opname2:rep';
 const cv=(s,r,k)=>s.m[k]>=0?r[s.m[k]]:'';
-const RF=['rTgl1','rKes'];
-const repData=()=>({tgl:$('rTgl1').value,kes:$('rKes').value,note:rteText($('rNote'))});
+const RF=['rTgl1','rTgl2','rKes'];
+const repData=()=>({tgl:$('rTgl1').value,tgl2:$('rTgl2').value,kes:$('rKes').value,note:rteText($('rNote'))});
 const saveRepLocal=()=>{const d={};RF.forEach(x=>d[x]=$(x).value);d.rNote=rteText($('rNote'));LS.set(RK,JSON.stringify(d));};
 const saveRep=()=>{saveRepLocal();pushRep();};
 (function(){try{const d=JSON.parse(LS.get(RK)||'{}');RF.forEach(i=>{if(d[i])$(i).value=d[i];});if(d.rNote)$('rNote').innerHTML=textToRte(d.rNote);}catch(e){}
@@ -410,7 +430,9 @@ $('noteSave').addEventListener('click',()=>{saveRep();const ok=LS.get(RK)!==null
 $('rNote').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent');}});
 $('rNote').addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain')||'');});
 const fmtD=v=>{if(!v)return'';const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});};
-const periodeText=()=>fmtD($('rTgl1').value)||'-';
+const periodeText=()=>{let a=$('rTgl1').value,b=$('rTgl2').value;
+  if(a&&b&&b<a)[a,b]=[b,a];
+  return a&&b&&a!==b?fmtD(a)+' s.d. '+fmtD(b):fmtD(a||b)||'-';};
 
 function statsRuang(){return SH.map((s,si)=>{const c={name:s.name,n:s.rows.length,ok:0,rusak:0,hilang:0,belum:0};
   s.rows.forEach((r,i)=>{c[st[K(si,i)]||'belum']++;});return c;});}
@@ -539,6 +561,23 @@ $('docBtn').onclick=async()=>{
   catch(e){alert('Gagal membuat file Word: '+e.message);}
 };
 
+/* ---------- preview laporan ---------- */
+const tb=(h,rows)=>`<div class="x"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(String(v))}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function renderPv(){
+  const S=statsRuang(),F=['n','ok','rusak','hilang','belum'],lamp=$('lampMode').value;
+  let h=`<h3>LAPORAN VERIFIKASI ASSET OPNAME</h3><p>Periode / Tanggal : ${esc(periodeText())}</p><h4>A. Ringkasan per Ruang</h4>`
+    +tb(['Ruang','Total','Ada &amp; baik','Rusak','Tidak ditemukan','Belum'],[...S.map(c=>[c.name,...F.map(k=>c[k])]),['TOTAL',...F.map(k=>S.reduce((a,c)=>a+c[k],0))]])
+    +`<h4>B. Kesimpulan Keseluruhan</h4><p style="white-space:pre-line">${esc($('rKes').value.trim()||'(Kesimpulan belum diisi)')}</p>`;
+  if(lamp!=='none'){h+='<h4>Lampiran 1. Rincian Aset per Ruang</h4>';let any=false;
+    SH.forEach((s,si)=>{const rows=[];s.rows.forEach((r,i)=>{const x=st[K(si,i)]||'';if(lamp==='temuan'&&x!=='rusak'&&x!=='hilang')return;
+      rows.push([rows.length+1,cv(s,r,'kode'),cv(s,r,'nama'),s.m.jml>=0?cv(s,r,'jml'):'-',s.m.tgl>=0?fmtDate(cv(s,r,'tgl')):'-',LBL[x]||'Belum dicek',nt[K(si,i)]||'']);});
+      if(rows.length){any=true;h+=`<p><b>${esc(s.name)}</b></p>`+tb(['No','No. Asset','Nama Asset','Jml','Tgl Perolehan','Status','Catatan'],rows);}});
+    if(!any)h+='<p>(Tidak ada aset rusak atau tidak ditemukan.)</p>';}
+  if(FOTO.length)h+=`<h4>Lampiran ${lamp!=='none'?2:1}. Foto</h4>`+FOTO.map((f,i)=>`<img src="${f.dataUrl}" alt="Foto ${i+1}"><p style="text-align:center"><b>Foto ${i+1}.</b> ${esc(f.cap.trim())}</p>`).join('');
+  $('pv').innerHTML=h;
+}
+$('pvBtn').onclick=()=>{const off=$('pv').classList.toggle('hide');$('pvBtn').textContent=off?'👁 Preview Laporan':'✕ Tutup Preview';if(!off)renderPv();};
+
 /* ---------- Lampiran foto ---------- */
 let FOTO=[];
 const dataUrlToBuf=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
@@ -646,11 +685,12 @@ function pushRep(){
 function applyRepIfIdle(){
   if(!repRemote||repT)return;
   const a=document.activeElement;
-  if(a&&(a.id==='rKes'||a.id==='rTgl1'||(a.closest&&a.closest('#rNote'))))return;
+  if(a&&(a.id==='rKes'||a.id==='rTgl1'||a.id==='rTgl2'||(a.closest&&a.closest('#rNote'))))return;
   const x=repRemote;repRemote=null;
   if(x.n===JSON.stringify(repData()))return;
   try{const d=JSON.parse(x.n||'{}');
     if(d.tgl)$('rTgl1').value=d.tgl;
+    if('tgl2' in d)$('rTgl2').value=d.tgl2;
     $('rKes').value=d.kes||'';
     $('rNote').innerHTML=d.note?textToRte(d.note):'';
     saveRepLocal();
@@ -740,7 +780,7 @@ $('rsIn').onchange=async e=>{
     if(!confirm('Pulihkan backup "'+d.fname+'"? Progres mandiri untuk file yang sama di perangkat ini akan diganti.'))return;
     clearInterval(pollT);CODE='';by={};SH=d.SH;fname=d.fname;st=d.st||{};nt=d.nt||{};ts=d.ts||{};
     cfg={key:'opname2:'+fname+':'+SH.map(s=>s.name+s.rows.length).join('|')};
-    if(d.rep){$('rTgl1').value=d.rep.tgl||'';$('rKes').value=d.rep.kes||'';$('rNote').innerHTML=d.rep.note?textToRte(d.rep.note):'';saveRepLocal();}
+    if(d.rep){$('rTgl1').value=d.rep.tgl||'';$('rTgl2').value=d.rep.tgl2||'';$('rKes').value=d.rep.kes||'';$('rNote').innerHTML=d.rep.note?textToRte(d.rep.note):'';saveRepLocal();}
     save();sessSave();goRooms();
   }catch(err){alert('File backup tidak bisa dibaca.');}
   finally{e.target.value='';}
