@@ -53,7 +53,41 @@ textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1
 .rte:focus{border-color:var(--pr)}.rte:empty:before{content:attr(data-ph);color:var(--mu);pointer-events:none}
 .rte ul,.rte ol{margin:4px 0;padding-left:24px}.rte ul{list-style:disc}.rte ol{list-style:decimal}
 details.card summary{cursor:pointer;font-weight:600}
+.dh{font-size:32px;font-weight:700;line-height:1.2;margin-top:8px}
+.seg{display:flex;height:12px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:8px}
+.seg.s{height:8px}.i-ok{background:var(--ok)}.i-rusak{background:var(--wn)}.i-hilang{background:var(--er)}.i-belum{background:var(--bd)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.kpis button{text-align:left;padding:10px 12px}.kpis b{display:block;font-size:24px}.kpis button.on{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:6px}
+.li{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--bd);border-radius:0;background:none;padding:9px 0;overflow-wrap:anywhere}
+.li small{display:block;color:var(--mu)}
 .hide{display:none}.mu{color:var(--mu);font-size:13px}
+/* ---- tampilan baru ---- */
+.wrap>h1{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;font-size:22px;padding:18px 18px 16px;border-radius:16px;margin-bottom:12px}
+.card{border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.05)}
+button,select,input[type=text],input[type=date]{border-radius:10px;min-height:38px}
+button{font-weight:500;transition:border-color .15s,filter .15s}
+button:hover{border-color:var(--pr)}button.p:hover{filter:brightness(1.1)}
+:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--pr)}
+h2{letter-spacing:-.01em}
+.bar{height:10px}.bar i{border-radius:99px;transition:width .3s}
+.rooms{gap:12px}
+.room{padding:14px;border-radius:14px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.room b{font-size:15px;margin-bottom:2px}
+.room.done{background:var(--okb)}
+.chip{font-weight:600}
+.tw{border-radius:14px}
+th{padding:11px 10px;font-weight:600}td{padding:10px}
+tbody tr:not(.gh):hover td{background:var(--bg)}
+tr.gh td{color:var(--pr)}
+.acts button{min-height:34px;border-radius:99px;padding:4px 11px}
+.kpis button{border-radius:14px;padding:12px 14px}.kpis b{font-size:28px}
+.dh{color:var(--pr)}
+.li{min-height:0}.li:hover{background:var(--bg)}
+@media (max-width:600px){.wrap{padding:10px}.card{padding:13px}.rooms{grid-template-columns:1fr 1fr;gap:8px}.wrap>h1{font-size:19px}}
+@media (max-width:380px){.rooms{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -73,10 +107,12 @@ details.card summary{cursor:pointer;font-weight:600}
   </div>
 </div>
 
+<div class="card" id="rsCard"><label for="rsIn">Pulihkan dari file backup (.json)</label><input type="file" id="rsIn" accept=".json,application/json"></div>
+
 <div id="rooms" class="hide">
   <div class="card">
     <div class="row sb"><h2>Pilih Ruang</h2>
-      <div class="row"><button id="teamBtn" class="p">👥 Jadikan Sesi Tim</button><button id="leaveBtn" class="hide">🚪 Keluar dari Tim</button><button id="exp1" class="p">📄 Export Word</button><button id="reset">🗑 Reset &amp; Upload Baru</button></div></div>
+      <div class="row"><button id="bkBtn">💾 Backup</button><button id="dashBtn">📊 Dashboard</button><button id="teamBtn" class="p">👥 Jadikan Sesi Tim</button><button id="leaveBtn" class="hide">🚪 Keluar dari Tim</button><button id="exp1" class="p">📄 Export Word</button><button id="reset">🗑 Reset &amp; Upload Baru</button></div></div>
     <p class="mu" id="ptxt1" style="margin:8px 0 6px"></p>
     <p class="mu" id="syncInfo" style="margin:0 0 6px"></p>
     <div class="bar"><i id="pbar1" style="width:0"></i></div>
@@ -107,6 +143,18 @@ details.card summary{cursor:pointer;font-weight:600}
   <div class="rooms" id="rlist"></div>
 </div>
 
+<div id="dash" class="hide">
+  <div class="card">
+    <div class="row sb"><h2>Dashboard</h2><button id="dashBack">&larr; Pilih Ruang</button></div>
+    <div class="dh" id="dPct"></div>
+    <p class="mu" id="dTxt" style="margin:0"></p>
+    <div class="seg" id="dSeg"></div>
+  </div>
+  <div class="kpis" id="dKpi"></div>
+  <div class="card"><h2 id="dListT"></h2><div id="dList" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Progres per ruang</h2><p class="mu">Ruang dengan aset belum dicek terbanyak ada di atas.</p><div id="dRooms"></div></div>
+</div>
+
 <div id="room" class="hide">
   <div class="card">
     <div class="row sb"><div class="row"><button id="back">&larr; Pilih Ruang</button><h2 id="rname"></h2></div>
@@ -121,6 +169,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <button id="exp2" class="p">📄 Export Word</button>
   </div>
   <div id="tbl"></div>
+  <div class="card" style="margin-top:12px"><label for="addNm">Aset ada di ruangan tapi tidak ada di daftar</label><div class="row"><input type="text" id="addNm" placeholder="Nama aset"><input type="text" id="addJml" placeholder="Jumlah" inputmode="numeric" style="width:90px"><button id="addBtn" class="p">+ Tambah aset</button></div></div>
 </div>
 
 </div>
@@ -131,7 +180,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LBL={ok:'Ada & baik',rusak:'Rusak',hilang:'Tidak ditemukan'};
 const fmtDate=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});return v instanceof Date?v.toLocaleDateString('id-ID'):String(v??'');};
-const show=id=>{['setup','rooms','room'].forEach(x=>$(x).classList.toggle('hide',x!==id));window.scrollTo(0,0);};
+const show=id=>{['setup','rooms','room','dash'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('rsCard').classList.toggle('hide',id!=='setup');window.scrollTo(0,0);};
 
 /* ---------- deteksi kolom otomatis per sheet ---------- */
 const RX={tgl:/tanggal|tgl|perolehan|date/i,jml:/jumlah|jml|qty|kuantitas|banyak|volume/i,ket:/keterangan|klasifikasi|kategori|jenis|kelompok|golongan/i,kode:/kode|no\.?\s*ass?et|nomor|inventaris|\bid\b/i,nama:/nama|deskripsi|uraian|barang|ass?et/i};
@@ -165,7 +214,8 @@ $('demo').onclick=()=>{
   openWb(w,'contoh.xlsx');};
 
 /* ---------- state & simpan ---------- */
-const K=(si,i)=>si+'_'+i;
+const xid=(si,i)=>{const s=SH[si],v=s&&s.rows[i]&&s.rows[i][s.hdr.length];return typeof v==='string'&&v.startsWith('X:')?v.slice(2):'';};
+const K=(si,i)=>{const x=xid(si,i);return si+'_'+(x?'x'+x:i);};
 const loadProg=()=>{st={};nt={};ts={};try{const s=JSON.parse(LS.get(cfg.key)||'null');if(s){st=s.st||{};nt=s.nt||{};ts=s.ts||{};}}catch(e){}};
 const save=()=>LS.set(cfg.key,JSON.stringify({st,nt,ts}));
 const sessSave=()=>LS.set('opname2:last',JSON.stringify({cfg,SH,fname}));
@@ -180,6 +230,7 @@ function goRooms(){cur=-1;show('rooms');renderRooms();}
 const doneIn=si=>SH[si].rows.filter((r,i)=>st[K(si,i)]).length;
 function renderRooms(){
   updTeamUI();
+  if(!$('dash').classList.contains('hide'))renderDash();
   const q=$('rq').value.toLowerCase();let tot=0,d=0;
   $('rlist').innerHTML=SH.map((s,si)=>{const n=s.rows.length,dn=doneIn(si);tot+=n;d+=dn;
     if(q&&!s.name.toLowerCase().includes(q))return'';
@@ -189,6 +240,32 @@ function renderRooms(){
 }
 $('rq').oninput=renderRooms;
 $('rlist').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;cur=+b.dataset.r;$('q').value='';$('f').value='';show('room');renderRoom();};
+
+/* ---------- dashboard ---------- */
+const ST=['ok','rusak','hilang','belum'],STL={...LBL,belum:'Belum dicek'};
+let dFil='temuan';
+const seg=c=>ST.map(k=>`<i class="i-${k}" style="width:${c.n?c[k]/c.n*100:0}%" title="${esc(STL[k])}: ${c[k]}"></i>`).join('');
+function renderDash(){
+  const R=statsRuang().map((c,si)=>({...c,si}));
+  const t={n:0,ok:0,rusak:0,hilang:0,belum:0};R.forEach(c=>['n',...ST].forEach(k=>t[k]+=c[k]));
+  const d=t.n-t.belum;
+  $('dPct').textContent=(t.n?Math.floor(d/t.n*100):0)+'% sudah dicek';
+  $('dTxt').textContent=`${d} dari ${t.n} aset. ${R.filter(c=>!c.belum).length} dari ${R.length} ruang selesai.`;
+  $('dSeg').innerHTML=seg(t);
+  $('dKpi').innerHTML=ST.map(k=>`<button data-f="${k}" class="${dFil===k?'on':''}" aria-pressed="${dFil===k}"><span class="dot i-${k}"></span>${esc(STL[k])}<b>${t[k]}</b></button>`).join('');
+  const L=[];
+  SH.forEach((s,si)=>s.rows.forEach((r,i)=>{const x=st[K(si,i)]||'belum';
+    if(dFil==='temuan'?(x==='rusak'||x==='hilang'):x===dFil)L.push({si,x,ruang:s.name,kode:cv(s,r,'kode'),nama:cv(s,r,'nama'),cat:nt[K(si,i)]||''});}));
+  $('dListT').textContent=(dFil==='temuan'?'Temuan (rusak & tidak ditemukan)':STL[dFil])+': '+L.length;
+  $('dList').innerHTML=L.slice(0,100).map(a=>`<button class="li" data-r="${a.si}" data-q="${esc(a.kode&&a.kode!=='-'?a.kode:a.nama)}"><span class="dot i-${a.x}"></span><b>${esc(a.nama)}</b> ${esc(a.kode)}<small>${esc(a.ruang)}. ${a.cat?esc(a.cat):a.x==='rusak'||a.x==='hilang'?'Belum ada catatan':''}</small></button>`).join('')
+    +(L.length>100?`<p class="mu">Menampilkan 100 dari ${L.length} aset.</p>`:'')||'<p class="mu">Tidak ada aset di daftar ini.</p>';
+  $('dRooms').innerHTML=R.sort((a,b)=>b.belum-a.belum||(b.rusak+b.hilang)-(a.rusak+a.hilang)).map(c=>`<button class="li" data-r="${c.si}"><b>${esc(c.name)}</b><small>${c.n-c.belum}/${c.n} dicek, ${c.rusak} rusak, ${c.hilang} tidak ditemukan</small><span class="seg s">${seg(c)}</span></button>`).join('');
+}
+const openRoom=e=>{const b=e.target.closest('[data-r]');if(!b)return;cur=+b.dataset.r;$('q').value=b.dataset.q||'';$('f').value='';show('room');renderRoom();};
+$('dashBtn').onclick=()=>{show('dash');renderDash();};
+$('dashBack').onclick=goRooms;
+$('dList').onclick=openRoom;$('dRooms').onclick=openRoom;
+$('dKpi').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;dFil=dFil===b.dataset.f?'temuan':b.dataset.f;renderDash();};
 
 /* ---------- tabel per ruang ---------- */
 function renderRoom(){
@@ -204,7 +281,7 @@ function renderRoom(){
   Object.keys(G).sort().forEach(g=>{
     if(g){const a2=all.filter(i=>gk(S.rows[i])===g);h+=`<tr class="gh"><td colspan="7">${esc(g)}<small>${a2.filter(i=>st[K(cur,i)]).length}/${a2.length} dicek</small></td></tr>`;}
     G[g].forEach(i=>{const r=S.rows[i],s=st[K(cur,i)]||'';n++;
-      h+=`<tr class="${s?'s-'+s:''}"><td>${n}</td><td>${esc(c(r,'kode'))}</td><td><strong>${esc(c(r,'nama'))}</strong></td><td>${m.jml>=0?esc(c(r,'jml')):'-'}</td><td>${m.tgl>=0?esc(fmtDate(c(r,'tgl'))):'-'}</td>
+      h+=`<tr class="${s?'s-'+s:''}"><td>${n}</td><td>${esc(c(r,'kode'))}</td><td><strong>${esc(c(r,'nama'))}</strong>${xid(cur,i)?` <button data-del="${xid(cur,i)}" title="Hapus aset tambahan">🗑 Hapus</button>`:''}</td><td>${m.jml>=0?esc(c(r,'jml')):'-'}</td><td>${m.tgl>=0?esc(fmtDate(c(r,'tgl'))):'-'}</td>
       <td><div class="acts">${['ok','rusak','hilang'].map(x=>`<button class="${x} ${s===x?'on':''}" data-i="${i}" data-s="${x}">${x==='ok'?'✓ ':x==='rusak'?'⚠ ':'✗ '}${LBL[x]}</button>`).join('')}</div>${by[K(cur,i)]?`<small class="mu">oleh ${esc(by[K(cur,i)])}</small>`:''}</td>
       <td><input type="text" data-n="${i}" placeholder="Catatan…" value="${esc(nt[K(cur,i)]||'')}"></td></tr>`;});});
   $('tbl').innerHTML=n?h+'</tbody></table></div>':'<div class="card">Tidak ada aset yang cocok.</div>';
@@ -213,7 +290,15 @@ function renderRoom(){
   $('pbar2').style.width=(all.length?d/all.length*100:0)+'%';
   $('stats').innerHTML=`<span class="chip">Ada &amp; baik: ${cn.ok}</span><span class="chip">Rusak: ${cn.rusak}</span><span class="chip">Tidak ditemukan: ${cn.hilang}</span><span class="chip">Belum: ${all.length-d}</span>`;
 }
-$('tbl').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const k=K(cur,b.dataset.i),s=b.dataset.s;
+$('tbl').onclick=e=>{
+  const x=e.target.closest('button[data-del]');
+  if(x){
+    if(!x.dataset.ok){x.dataset.ok='1';x.textContent='Yakin ingin menghapus?';x.style.color='var(--er)';
+      setTimeout(()=>{delete x.dataset.ok;x.textContent='🗑 Hapus';x.style.color='';},4000);return;}
+    const a={si:cur,id:x.dataset.del,del:true};addRow(a);save();sessSave();
+    if(CODE){qPut({k:'_add_'+a.id,s:'',n:JSON.stringify(a),ts:'',who:ME});flushQ();}
+    renderRoom();return;}
+  const b=e.target.closest('button[data-i]');if(!b)return;const k=K(cur,b.dataset.i),s=b.dataset.s;
   if(st[k]===s){delete st[k];delete ts[k];}else{st[k]=s;ts[k]=new Date().toLocaleString('id-ID');}
   save();by[k]=ME;pushMark(k);renderRoom();};
 $('tbl').oninput=e=>{const i=e.target.dataset.n;if(i===undefined)return;const k=K(cur,i);nt[k]=e.target.value;save();by[k]=ME;pushMark(k);};
@@ -242,7 +327,7 @@ $('reset').onclick=()=>{const b=$('reset');
   clearTimeout(rt);rt=null;
   b.textContent=RESET_LBL;b.style.borderColor='';b.style.color='';
   clearInterval(pollT);clearTimeout(repT);repT=null;repRemote=null;CODE='';by={};setSync('');
-  LS.del(cfg.key);LS.del('opname2:last');
+  LS.del(cfg.key);LS.del('opname2:last');if(cfg.team)LS.del('opname2:q:'+cfg.team);
   st={};nt={};ts={};SH=[];cfg={};fname='';cur=-1;
   resetReport();
   $('file').value='';$('rq').value='';$('q').value='';$('f').value='';$('teamCode').value='';
@@ -499,24 +584,39 @@ function readSetup(ask){
   if(!n){alert('Isi nama Anda dulu.');return false;}
   CODE=c;return true;
 }
-function pushMark(k,retry){
-  if(!CODE)return;
-  clearTimeout(pending[k]);
-  pending[k]=setTimeout(async()=>{
-    delete pending[k];
-    try{await api('/p/'+CODE+'/mark',{k,s:st[k]||'',n:nt[k]||'',ts:ts[k]||'',who:ME});setSync('✓ Tersinkron · kode: '+CODE);}
-    catch(e){setSync('⚠ Gagal kirim, mencoba lagi…','var(--er)');if(!retry)setTimeout(()=>pushMark(k,1),3000);}
-  },400);
+const qKey=()=>'opname2:q:'+CODE;
+const qGet=()=>{try{return JSON.parse(LS.get(qKey())||'{}')}catch(e){return {}}};
+const qPut=m=>{const q=qGet();q[m.k]={...m,v:Date.now()+Math.random()};LS.set(qKey(),JSON.stringify(q));};
+let flushing=false;
+async function flushQ(){
+  if(!CODE||flushing)return;flushing=true;const code=CODE;
+  try{for(const m of Object.values(qGet())){
+    const {v,...body}=m;await api('/p/'+code+'/mark',body);
+    if(CODE!==code)break;
+    const q=qGet();if(q[m.k]&&q[m.k].v===v){delete q[m.k];LS.set(qKey(),JSON.stringify(q));}}
+    const n=Object.keys(qGet()).length;setSync(n?'⏳ '+n+' perubahan menunggu dikirim':'✓ Tersinkron · kode: '+CODE);
+  }catch(e){setSync('⚠ '+Object.keys(qGet()).length+' perubahan belum terkirim, dicoba lagi otomatis','var(--er)');}
+  flushing=false;
 }
+function pushMark(k){
+  if(!CODE)return;
+  qPut({k,s:st[k]||'',n:nt[k]||'',ts:ts[k]||'',who:ME});
+  clearTimeout(pending[k]);
+  pending[k]=setTimeout(()=>{delete pending[k];flushQ();},400);
+}
+window.addEventListener('online',()=>flushQ().then(poll));
 const typing=()=>{const a=document.activeElement;return a&&a.tagName==='INPUT'&&a.closest('#tbl');};
 async function poll(){
   if(!CODE||document.hidden)return;
+  await flushQ();
+  const waiting=qGet();
   try{
     const d=await api('/p/'+CODE+'/marks?since='+since);let ch=false;
     d.marks.forEach(x=>{
       since=Math.max(since,x.u);
       if(x.k==='_rep'){if(!repT)repRemote=x;return;}
-      if(pending[x.k])return;
+      if(x.k.startsWith('_add_')){try{if(addRow(JSON.parse(x.n))){ch=true;sessSave();}}catch(e){}return;}
+      if(pending[x.k]||waiting[x.k]||qGet()[x.k])return;
       x.s?st[x.k]=x.s:delete st[x.k];
       x.n?nt[x.k]=x.n:delete nt[x.k];
       x.ts?ts[x.k]=x.ts:delete ts[x.k];
@@ -524,10 +624,12 @@ async function poll(){
     if(ch)save();
     applyRepIfIdle();
     if(ch||needR){if(typing())needR=true;else{needR=false;cur>=0?renderRoom():renderRooms();}}
-    setSync('✓ Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · kode: '+CODE);
+    const left=Object.keys(qGet()).length;setSync((left?'⏳ '+left+' belum terkirim · ':'✓ Tersinkron ')+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · kode: '+CODE);
   }catch(e){setSync('⚠ Offline / gagal sinkron','var(--er)');}
 }
-async function startSync(){updTeamUI();clearInterval(pollT);since=0;await poll();pollT=setInterval(poll,5000);}
+async function startSync(){updTeamUI();clearInterval(pollT);since=0;
+  Object.values(qGet()).forEach(m=>{if(m.k.startsWith('_add_')){try{addRow(JSON.parse(m.n))}catch(e){}return;}
+    m.s?st[m.k]=m.s:delete st[m.k];m.n?nt[m.k]=m.n:delete nt[m.k];m.ts?ts[m.k]=m.ts:delete ts[m.k];});save();await poll();pollT=setInterval(poll,5000);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 
 /* sinkron tanggal, keterangan tambahan & kesimpulan (disimpan sebagai baris khusus "_rep") */
@@ -600,6 +702,48 @@ $('leaveBtn').onclick=async()=>{
   save();sessSave();$('teamCode').value='';
   renderRooms();
   alert('Anda sudah keluar dari tim. Perubahan berikutnya tidak lagi disinkronkan.');
+};
+
+/* ---------- tambah aset ---------- */
+function addRow(a){
+  const S=SH[a.si];if(!S)return false;
+  const at=S.rows.findIndex(r=>r[S.hdr.length]==='X:'+a.id);
+  if(a.del){if(at<0)return false;S.rows.splice(at,1);const k=a.si+'_x'+a.id;delete st[k];delete nt[k];delete ts[k];return true;}
+  if(at>=0)return false;
+  const r=S.hdr.map(()=>''),put=(f,v)=>{if(S.m[f]>=0)r[S.m[f]]=v;};
+  put('kode','-');put('tgl','-');put('nama',a.nama);put('jml',a.jml);put('ket','Tambahan (di luar daftar)');
+  r[S.hdr.length]='X:'+a.id;S.rows.push(r);return true;
+}
+$('addBtn').onclick=()=>{
+  const nama=$('addNm').value.trim();if(!nama){$('addNm').focus();return;}
+  const a={si:cur,id:Math.random().toString(36).slice(2,8),nama,jml:$('addJml').value.trim()||'1'};
+  addRow(a);const k=K(cur,SH[cur].rows.length-1);
+  st[k]='ok';ts[k]=new Date().toLocaleString('id-ID');nt[k]='Aset tambahan, belum ada di daftar';by[k]=ME;
+  save();sessSave();
+  if(CODE){qPut({k:'_add_'+a.id,s:'',n:JSON.stringify(a),ts:'',who:ME});pushMark(k);}
+  $('addNm').value='';$('addJml').value='';$('q').value='';$('f').value='';renderRoom();
+};
+/* ---------- backup & restore ---------- */
+$('bkBtn').onclick=async()=>{
+  const btn=$('bkBtn');
+  try{
+    const data=JSON.stringify({app:'opname2',fname,SH,st,nt,ts,rep:repData()});
+    await saveBlob(new Blob([data],{type:'application/json'}),'backup-opname-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json');
+    btn.textContent='✓ Backup diminta, cek folder Download';
+  }catch(e){alert('Backup gagal: '+e.message);}
+  setTimeout(()=>btn.textContent='💾 Backup',4000);
+};
+$('rsIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());
+    if(d.app!=='opname2'||!Array.isArray(d.SH))throw 0;
+    if(!confirm('Pulihkan backup "'+d.fname+'"? Progres mandiri untuk file yang sama di perangkat ini akan diganti.'))return;
+    clearInterval(pollT);CODE='';by={};SH=d.SH;fname=d.fname;st=d.st||{};nt=d.nt||{};ts=d.ts||{};
+    cfg={key:'opname2:'+fname+':'+SH.map(s=>s.name+s.rows.length).join('|')};
+    if(d.rep){$('rTgl1').value=d.rep.tgl||'';$('rKes').value=d.rep.kes||'';$('rNote').innerHTML=d.rep.note?textToRte(d.rep.note):'';saveRepLocal();}
+    save();sessSave();goRooms();
+  }catch(err){alert('File backup tidak bisa dibaca.');}
+  finally{e.target.value='';}
 };
 
 showResume();
