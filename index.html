@@ -109,10 +109,12 @@ tr.gh td{color:var(--pr)}
 #dashBtn,#dashBack,#f{display:none}
 #nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px;margin-bottom:12px}
 #room .tools{top:calc(env(safe-area-inset-top,0px) + 60px)}
-#nav button{flex:1;max-width:200px;min-height:46px}#nav button.on{background:var(--pr);border-color:var(--pr);color:var(--prt);font-weight:600}
+#nav button{flex:1;min-height:46px}#nav button.on{background:var(--pr);border-color:var(--pr);color:var(--prt);font-weight:600}
 #nav.hide{display:none}
 .fc{display:flex;gap:6px;flex-wrap:wrap;width:100%}.fc button{border-radius:99px;min-height:34px;padding:4px 12px;font-size:13px}
 .fc button.on{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+@media (max-width:600px){#nav{gap:4px;padding:4px}#nav button{font-size:12px;padding:6px 2px;min-width:0}}
+#cq{width:100%;margin:10px 0 6px}
 </style>
 </head>
 <body>
@@ -184,8 +186,9 @@ tr.gh td{color:var(--pr)}
   <div class="card"><h2>Progres per ruang</h2><p class="mu">Ruang dengan aset belum dicek terbanyak ada di atas.</p><div id="dRooms"></div></div>
 </div>
 
+<div id="cari" class="hide"><div class="card"><h2>Cari Aset</h2><input type="text" id="cq" placeholder="Nama atau No. Asset, di semua ruang" aria-label="Cari aset"><p class="mu" id="cInfo"></p><div id="cList"></div></div></div>
 <div id="lap" class="hide"></div>
-<nav id="nav" class="hide"><button data-go="rooms">🏠 Ruang</button><button data-go="dash">📊 Dashboard</button><button data-go="lap">📄 Laporan</button></nav>
+<nav id="nav" class="hide"><button data-go="rooms">🏠 Ruang</button><button data-go="cari">🔍 Cari Aset</button><button data-go="dash">📊 Dashboard</button><button data-go="lap">📄 Laporan</button></nav>
 
 <div id="room" class="hide">
   <div class="card">
@@ -213,7 +216,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LBL={ok:'Ada & baik',rusak:'Rusak',hilang:'Tidak ditemukan'};
 const fmtDate=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});return v instanceof Date?v.toLocaleDateString('id-ID'):String(v??'');};
-const show=id=>{['setup','rooms','room','dash','lap'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('nav').classList.toggle('hide',id==='setup');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='room'?'rooms':id)));$('rsCard').classList.toggle('hide',id!=='setup');window.scrollTo(0,0);};
+const show=id=>{['setup','rooms','room','dash','lap','cari'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('nav').classList.toggle('hide',id==='setup');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='room'?'rooms':id)));$('rsCard').classList.toggle('hide',id!=='setup');window.scrollTo(0,0);};
 
 /* ---------- deteksi kolom otomatis per sheet ---------- */
 const RX={tgl:/tanggal|tgl|perolehan|date/i,jml:/jumlah|jml|qty|kuantitas|banyak|volume/i,ket:/keterangan|klasifikasi|kategori|jenis|kelompok|golongan/i,kode:/kode|no\.?\s*ass?et|nomor|inventaris|\bid\b/i,nama:/nama|deskripsi|uraian|barang|ass?et/i};
@@ -395,10 +398,18 @@ async function exportXlsx(){
   XLSX.writeFile(w,name);
 }
 const goReport=()=>{if(cur>=0)save();goRooms();$('rep').open=true;show('lap');};
+function renderCari(){
+  const w=$('cq').value.toLowerCase().split(/\s+/).filter(Boolean),L=[];
+  if(w.length)SH.forEach((s,si)=>s.rows.forEach((r,i)=>{const kode=cv(s,r,'kode'),nama=cv(s,r,'nama'),t=(kode+' '+nama).toLowerCase();
+    if(w.every(x=>t.includes(x)))L.push({si,kode,nama,ruang:s.name,x:st[K(si,i)]||'belum'});}));
+  $('cInfo').textContent=!w.length?'Ketik nama atau nomor aset.':L.length?L.length+' aset ditemukan'+(L.length>100?', tampil 100 pertama':''):'Tidak ada aset yang cocok.';
+  $('cList').innerHTML=L.slice(0,100).map(a=>`<button class="li" data-r="${a.si}" data-q="${esc(a.kode&&a.kode!=='-'?a.kode:a.nama)}"><span class="dot i-${a.x}"></span><b>${esc(a.nama)}</b> ${esc(a.kode)}<small>${esc(a.ruang)} · ${esc(STL[a.x])}</small></button>`).join('');
+}
+$('cq').oninput=renderCari;$('cList').onclick=openRoom;
 $('lap').appendChild($('rep'));$('setup').before($('nav'));
 $('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   if(g==='lap'){goReport();return;}
-  if(cur>=0)save();goRooms();if(g==='dash'){show('dash');renderDash();}};
+  if(cur>=0)save();goRooms();if(g==='cari'){show('cari');renderCari();$('cq').focus();}if(g==='dash'){show('dash');renderDash();}};
 $('exp1').onclick=goReport;$('exp2').onclick=goReport;
 
 /* ================= LAPORAN WORD + KESIMPULAN AI ================= */
