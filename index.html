@@ -106,6 +106,13 @@ tr.gh td{color:var(--pr)}
 .pv h3{text-align:center;margin:0 0 12px}.pv h4{margin:14px 0 6px}.pv table{min-width:0;font-size:12px}
 .pv th,.pv td{border:1px solid #777;padding:3px 5px;background:none;color:#111}
 .pv .x{overflow-x:auto}.pv img{max-width:100%;display:block;margin:8px auto 2px}
+#dashBtn,#dashBack,#f{display:none}
+#nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px;margin-bottom:12px}
+#room .tools{top:calc(env(safe-area-inset-top,0px) + 60px)}
+#nav button{flex:1;max-width:200px;min-height:46px}#nav button.on{background:var(--pr);border-color:var(--pr);color:var(--prt);font-weight:600}
+#nav.hide{display:none}
+.fc{display:flex;gap:6px;flex-wrap:wrap;width:100%}.fc button{border-radius:99px;min-height:34px;padding:4px 12px;font-size:13px}
+.fc button.on{background:var(--pr);border-color:var(--pr);color:var(--prt)}
 </style>
 </head>
 <body>
@@ -175,6 +182,9 @@ tr.gh td{color:var(--pr)}
   <div class="card"><h2>Progres per ruang</h2><p class="mu">Ruang dengan aset belum dicek terbanyak ada di atas.</p><div id="dRooms"></div></div>
 </div>
 
+<div id="lap" class="hide"></div>
+<nav id="nav" class="hide"><button data-go="rooms">🏠 Ruang</button><button data-go="dash">📊 Dashboard</button><button data-go="lap">📄 Laporan</button></nav>
+
 <div id="room" class="hide">
   <div class="card">
     <div class="row sb"><div class="row"><button id="back">&larr; Pilih Ruang</button><h2 id="rname"></h2></div>
@@ -186,6 +196,7 @@ tr.gh td{color:var(--pr)}
   <div class="tools">
     <input type="text" id="q" placeholder="Cari no. asset / nama…">
     <select id="f"><option value="">Semua status</option><option value="belum">Belum dicek</option><option value="ok">Ada &amp; baik</option><option value="rusak">Rusak</option><option value="hilang">Tidak ditemukan</option></select>
+    <div class="fc" id="fc"><button data-v="">Semua</button><button data-v="belum">Belum</button><button data-v="rusak">Rusak</button><button data-v="hilang">Tidak ditemukan</button></div>
     <button id="exp2" class="p">📄 Export Word</button>
   </div>
   <div id="tbl"></div>
@@ -200,7 +211,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LBL={ok:'Ada & baik',rusak:'Rusak',hilang:'Tidak ditemukan'};
 const fmtDate=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});return v instanceof Date?v.toLocaleDateString('id-ID'):String(v??'');};
-const show=id=>{['setup','rooms','room','dash'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('rsCard').classList.toggle('hide',id!=='setup');window.scrollTo(0,0);};
+const show=id=>{['setup','rooms','room','dash','lap'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('nav').classList.toggle('hide',id==='setup');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===(id==='room'?'rooms':id)));$('rsCard').classList.toggle('hide',id!=='setup');window.scrollTo(0,0);};
 
 /* ---------- deteksi kolom otomatis per sheet ---------- */
 const RX={tgl:/tanggal|tgl|perolehan|date/i,jml:/jumlah|jml|qty|kuantitas|banyak|volume/i,ket:/keterangan|klasifikasi|kategori|jenis|kelompok|golongan/i,kode:/kode|no\.?\s*ass?et|nomor|inventaris|\bid\b/i,nama:/nama|deskripsi|uraian|barang|ass?et/i};
@@ -293,6 +304,7 @@ function renderRoom(){
   $('rname').textContent=S.name;
   const all=S.rows.map((r,i)=>i);
   const q=$('q').value.toLowerCase(),f=$('f').value;
+  document.querySelectorAll('#fc button').forEach(b=>{b.classList.toggle('on',b.dataset.v===f);b.setAttribute('aria-pressed',b.dataset.v===f);});
   const vis=all.filter(i=>{const r=S.rows[i],s=st[K(cur,i)]||'belum';if(f&&s!==f)return false;
     return !q||(c(r,'kode')+' '+c(r,'nama')).toLowerCase().includes(q);});
   const gk=r=>m.ket>=0?(String(c(r,'ket')).trim()||'(Tanpa keterangan)'):'';
@@ -303,7 +315,7 @@ function renderRoom(){
     G[g].forEach(i=>{const r=S.rows[i],s=st[K(cur,i)]||'';n++;
       h+=`<tr class="${s?'s-'+s:''}"><td>${n}</td><td>${esc(c(r,'kode'))}</td><td><strong>${esc(c(r,'nama'))}</strong>${xid(cur,i)?` <button data-del="${xid(cur,i)}" title="Hapus aset tambahan">🗑 Hapus</button>`:''}</td><td>${m.jml>=0?esc(c(r,'jml')):'-'}</td><td>${m.tgl>=0?esc(fmtDate(c(r,'tgl'))):'-'}</td>
       <td><div class="acts">${['ok','rusak','hilang'].map(x=>`<button class="${x} ${s===x?'on':''}" data-i="${i}" data-s="${x}">${x==='ok'?'✓ ':x==='rusak'?'⚠ ':'✗ '}${LBL[x]}</button>`).join('')}</div>${by[K(cur,i)]?`<small class="mu">oleh ${esc(by[K(cur,i)])}</small>`:''}</td>
-      <td><input type="text" data-n="${i}" placeholder="Catatan…" value="${esc(nt[K(cur,i)]||'')}"></td></tr>`;});});
+      <td>${nt[K(cur,i)]||s==='rusak'||s==='hilang'||openN.has(K(cur,i))?`<input type="text" data-n="${i}" placeholder="Catatan…" value="${esc(nt[K(cur,i)]||'')}">`:`<button data-note="${i}">+ Catatan</button>`}</td></tr>`;});});
   $('tbl').innerHTML=n?h+'</tbody></table></div>':'<div class="card">Tidak ada aset yang cocok.</div>';
   const cn={ok:0,rusak:0,hilang:0};all.forEach(i=>{const s=st[K(cur,i)];if(s)cn[s]++;});const d=cn.ok+cn.rusak+cn.hilang;
   $('ptxt2').textContent=`Progres ruang: ${d} dari ${all.length} aset (${all.length?Math.round(d/all.length*100):0}%)`;
@@ -322,6 +334,9 @@ $('tbl').onclick=e=>{
   if(st[k]===s){delete st[k];delete ts[k];}else{st[k]=s;ts[k]=new Date().toLocaleString('id-ID');}
   save();by[k]=ME;pushMark(k);renderRoom();};
 $('tbl').oninput=e=>{const i=e.target.dataset.n;if(i===undefined)return;const k=K(cur,i);nt[k]=e.target.value;save();by[k]=ME;pushMark(k);};
+const openN=new Set();
+$('fc').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;$('f').value=b.dataset.v;renderRoom();};
+$('tbl').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const i=b.dataset.note;openN.add(K(cur,+i));renderRoom();document.querySelector(`#tbl input[data-n="${i}"]`)?.focus();});
 $('q').oninput=renderRoom;$('f').onchange=renderRoom;
 $('back').onclick=()=>{save();goRooms();};
 $('savebtn').onclick=()=>{const b=$('savebtn');save();sessSave();
@@ -368,7 +383,11 @@ async function exportXlsx(){
   catch(e){if(e&&e.code==='declined')return;}
   XLSX.writeFile(w,name);
 }
-const goReport=()=>{if(cur>=0){save();goRooms();}$('rep').open=true;setTimeout(()=>$('rep').scrollIntoView({behavior:'smooth',block:'start'}),50);};
+const goReport=()=>{if(cur>=0)save();goRooms();$('rep').open=true;show('lap');};
+$('lap').appendChild($('rep'));$('setup').before($('nav'));
+$('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+  if(g==='lap'){goReport();return;}
+  if(cur>=0)save();goRooms();if(g==='dash'){show('dash');renderDash();}};
 $('exp1').onclick=goReport;$('exp2').onclick=goReport;
 
 /* ================= LAPORAN WORD + KESIMPULAN AI ================= */
